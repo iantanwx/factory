@@ -77,7 +77,7 @@ jobs:
           fetch-depth: 0
       # Builds loop and puts it, with gitleaks, on PATH. It runs before the
       # stack's setup steps, so the gates use the toolchain that they set up.
-      - uses: slothware-labs/factorio@v0
+      - uses: iantanwx/factory@v0
       # <the stack's setup steps>
       - name: Run the gates
         run: loop gates
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: slothware-labs/factorio@v0
+      - uses: iantanwx/factory@v0
       # <the stack's setup steps>
       - name: Audit every dependency
         run: loop gates --only audit --full

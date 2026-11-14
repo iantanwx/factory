@@ -13,6 +13,7 @@ import (
 	"github.com/iantanwx/loop/internal/brief"
 	"github.com/iantanwx/loop/internal/cli"
 	"github.com/iantanwx/loop/internal/config"
+	"github.com/iantanwx/loop/internal/coord"
 	"github.com/iantanwx/loop/internal/escalation"
 	"github.com/iantanwx/loop/internal/gitx"
 	"github.com/iantanwx/loop/internal/secrets"
@@ -72,16 +73,22 @@ func ServerRecord(reg *cli.Registry, remote cli.Handler) func(ctx context.Contex
 	}
 }
 
-// LoopCheckout reports whether the origin of checkout is LoopRepo, the
-// rule the route applies to the project's registered repository. A
-// checkout with no origin is outside the loop's own project.
+// LoopCheckout reports whether the origin of checkout is a loop repository
+// by coord.IsLoopRepo, the rule the route applies to the project's
+// registered repository. A checkout with no origin is outside the loop's
+// own project.
 func LoopCheckout(ctx context.Context, checkout string) bool {
 	out, err := gitx.Run(ctx, checkout, "config", "--get", "remote.origin.url")
 	if err != nil {
 		return false
 	}
 	url := strings.TrimSuffix(strings.TrimSpace(string(out)), ".git")
-	return strings.EqualFold(url, "git@github.com:"+LoopRepo) || strings.EqualFold(url, "https://github.com/"+LoopRepo)
+	for _, prefix := range []string{"git@github.com:", "https://github.com/"} {
+		if len(url) > len(prefix) && strings.EqualFold(url[:len(prefix)], prefix) {
+			return coord.IsLoopRepo(url[len(prefix):])
+		}
+	}
+	return false
 }
 
 // JudgeVerb is the handler of `loop retro judge`. It runs in the retro

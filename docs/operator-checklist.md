@@ -4,12 +4,12 @@
 
 ## Install
 
-You need `gh`, logged in to an account that can read `slothware-labs/factorio`.
+You need `gh`, logged in to an account that can read `iantanwx/factory`.
 
 - [ ] Run:
 
   ```sh
-  gh release download -R slothware-labs/factorio -p install.sh -O - | sh
+  gh release download -R iantanwx/factory -p install.sh -O - | sh
   ```
 
   For an App owned by an organisation, end the command with

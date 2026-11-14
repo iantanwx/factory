@@ -12,14 +12,33 @@ import (
 
 // LoopRepo is release.ReleaseRepo. coord cannot import release, which
 // imports the server, so TestC1LoopRepoIsTheReleaseRepo holds the two equal.
-const LoopRepo = "slothware-labs/factorio"
+const LoopRepo = "iantanwx/factory"
+
+// FormerLoopRepos holds the repositories the loop moved from. A host can
+// still register the loop project at one of them until `loop project move`
+// runs, so each one still names the loop project.
+var FormerLoopRepos = []string{"slothware-labs/factorio"}
+
+// IsLoopRepo reports whether repo, owner/name, is LoopRepo or one of
+// FormerLoopRepos, matched without case.
+func IsLoopRepo(repo string) bool {
+	if strings.EqualFold(repo, LoopRepo) {
+		return true
+	}
+	for _, r := range FormerLoopRepos {
+		if strings.EqualFold(repo, r) {
+			return true
+		}
+	}
+	return false
+}
 
 // LoopProject names the loop project: the one registered project whose
-// repository is LoopRepo, matched without case. With no match, or with
+// repository is a loop repository by IsLoopRepo. With no match, or with
 // two, the host has no loop project, and ok is false.
 func LoopProject(ps []config.Project) (id string, ok bool) {
 	for _, p := range ps {
-		if !strings.EqualFold(p.Repo, LoopRepo) {
+		if !IsLoopRepo(p.Repo) {
 			continue
 		}
 		if ok {
