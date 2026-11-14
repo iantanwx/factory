@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -25,6 +26,7 @@ type workflow struct {
 }
 
 type job struct {
+	RunsOn  string            `yaml:"runs-on"`
 	Needs   any               `yaml:"needs"`
 	If      string            `yaml:"if"`
 	Outputs map[string]string `yaml:"outputs"`
@@ -87,6 +89,41 @@ func verifyStep(t *testing.T, w workflow) step {
 		t.Fatalf("the %s job holds %d steps, want one run step", VerifyJob, len(v.Steps))
 	}
 	return v.Steps[0]
+}
+
+// runner is the label a job's runs-on resolves to in repo. A label is
+// itself, and the one expression the workflows use picks by repository.
+func runner(t *testing.T, runsOn, repo string) string {
+	t.Helper()
+	if !strings.HasPrefix(runsOn, "${{") {
+		return runsOn
+	}
+	m := regexp.MustCompile(`^\$\{\{ github\.repository == '([^']+)' && '([^']+)' \|\| '([^']+)' \}\}$`).FindStringSubmatch(runsOn)
+	if m == nil {
+		t.Fatalf("runs-on %q is no repository choice this test can read", runsOn)
+	}
+	if repo == m[1] {
+		return m[2]
+	}
+	return m[3]
+}
+
+// Depot serves slothware-labs only, and iantanwx/factory is public, so
+// GitHub-hosted runners cost nothing there. A Depot label on
+// iantanwx/factory queues the job and never runs it.
+func TestWorkflowJobsRunOnGitHubRunnersOnFactoryAndDepotOnSlothware(t *testing.T) {
+	for _, path := range []string{".github/workflows/ci.yml", ".github/workflows/audit.yml"} {
+		var w workflow
+		load(t, path, &w)
+		for name, j := range w.Jobs {
+			if got := runner(t, j.RunsOn, "iantanwx/factory"); got != "ubuntu-latest" {
+				t.Errorf("%s job %s runs on %q on iantanwx/factory, want ubuntu-latest", path, name, got)
+			}
+			if got := runner(t, j.RunsOn, "slothware-labs/factorio"); !strings.HasPrefix(got, "depot-ubuntu-") {
+				t.Errorf("%s job %s runs on %q on slothware-labs/factorio, want a Depot label", path, name, got)
+			}
+		}
+	}
 }
 
 // The verify job is the one check that stands for the run. A skipped job

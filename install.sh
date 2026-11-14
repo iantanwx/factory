@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the loop, or upgrade it, from the newest signed release:
 #
-#   gh release download -R slothware-labs/factorio -p install.sh -O - | sh
+#   gh release download -R iantanwx/factory -p install.sh -O - | sh
 #
 # Arguments after `sh -s --` go to `loop install`, for example
 # `sh -s -- --github-owner acme`. LOOP_VERSION picks a release, and
@@ -9,7 +9,7 @@
 # gets `loop upgrade` instead, which verifies the release's signature.
 set -eu
 
-repo=${LOOP_REPO:-slothware-labs/factorio}
+repo=${LOOP_REPO:-iantanwx/factory}
 instance=${LOOP_INSTANCE:-$HOME/.local/state/loop}
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/loop/releases
 

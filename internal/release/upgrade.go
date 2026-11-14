@@ -22,16 +22,15 @@ import (
 )
 
 // ReleaseRepo is the loop repository, owner/name, which holds the releases.
-const ReleaseRepo = "slothware-labs/factorio"
+const ReleaseRepo = "iantanwx/factory"
 
 // Homepage is the loop repository.
 const Homepage = "https://github.com/" + ReleaseRepo
 
 // DefaultReleaseBase is where `loop upgrade` reads releases: the GitHub
-// releases of the loop repository. The repository is private, so a
-// Source with this base reads them through the GitHub REST API with the
-// host's gh login. The release's signature, not this location, decides
-// whether a release is trusted.
+// releases of the loop repository. A Source with this base reads them
+// through the GitHub REST API with the host's gh login. The release's
+// signature, not this location, decides whether a release is trusted.
 const DefaultReleaseBase = Homepage + "/releases/download"
 
 // ReleaseBaseEnv overrides DefaultReleaseBase with another URL or an
@@ -45,7 +44,7 @@ const githubAPIHost = "api.github.com"
 
 // ErrNoGHLogin is a read of the GitHub releases on a host with no gh
 // login. It is never fs.ErrNotExist: the release may well exist.
-var ErrNoGHLogin = errors.New("release: no gh login to read the private loop repository " + ReleaseRepo)
+var ErrNoGHLogin = errors.New("release: no gh login to read the releases of the loop repository " + ReleaseRepo)
 
 // GHToken is the host's GitHub login: the token `gh auth token` prints.
 // gh honours GH_TOKEN itself.
