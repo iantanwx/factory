@@ -407,6 +407,19 @@ type rawComment struct {
 	SubmittedAt time.Time `json:"submitted_at"`
 }
 
+// writeAccess holds each author_association of an author who can write
+// to the repository.
+var writeAccess = map[string]bool{"OWNER": true, "MEMBER": true, "COLLABORATOR": true}
+
+// heard reports whether the loop reads comment c at all. On a public
+// repository any GitHub user can comment, and a person without write
+// access speaks for nobody: the comment is neither a question nor an
+// answer, and no agent reads it. A Bot account acts for a GitHub App,
+// the loop App among them, and unanswered decides what its comment means.
+func heard(c rawComment) bool {
+	return c.User.Type == "Bot" || writeAccess[c.AuthorAssociation]
+}
+
 // class names who wrote a comment: the loop App, the repository owner,
 // or anyone else.
 func (s *Service) class(c rawComment) string {
@@ -432,6 +445,9 @@ func (s *Service) comments(ctx context.Context, p config.Project, path, kind str
 			return nil, err
 		}
 		for _, c := range batch {
+			if !heard(c) {
+				continue
+			}
 			if c.CreatedAt.IsZero() {
 				c.CreatedAt = c.SubmittedAt
 			}
