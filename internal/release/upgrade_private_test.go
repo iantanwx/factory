@@ -20,7 +20,7 @@ const ghTestToken = "fake-gh-login-for-the-test"
 
 // privateGitHub stands in for github.com, api.github.com and the asset
 // host, as they answer for a private repository (measured 2026-10-23
-// against the loop's private repository):
+// against the loop's former private repository):
 //
 //   - github.com/<repo>/releases/{latest/download,download/<v>}/<asset>
 //     answers 404 with or without a token.

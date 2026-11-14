@@ -202,14 +202,9 @@ the ruleset requires the `gates` check.
 
 The `gates` job gets `loop` from the action in the loop's repository,
 `iantanwx/factory@v0`. The action builds `loop` from source, so the job
-needs no token. The release job moves `v0` to each release. A private
-repository that a user owns shares its actions only with the other
-repositories of that user. So a project must belong to `iantanwx` to run
-`uses: iantanwx/factory@v0`. Allow it once, in the loop's repository:
-
-```sh
-gh api -X PUT repos/iantanwx/factory/actions/permissions/access -f access_level=user
-```
+needs no token. The release job moves `v0` to each release. The loop's
+repository is public, so any repository can run
+`uses: iantanwx/factory@v0` with no access setting.
 
 ## Talk to the coordinator
 
@@ -595,8 +590,8 @@ starts the upgrade as a transient systemd user unit, outside the server's
 service and outside every checkout. The unit's journal holds the report,
 and the coordinator reads the new version back after the restart.
 
-The loop repository is private, so `loop upgrade` reads its releases through
-the GitHub API with the host's `gh` login, the token `gh auth token` prints.
+`loop upgrade` reads the loop repository's releases through the GitHub API
+with the host's `gh` login, the token `gh auth token` prints.
 With no login it exits 4, and its hint names the missing login.
 
 The upgrade checks everything before it changes anything:
@@ -620,9 +615,8 @@ lists `no_rollback` reasons, if any.
 
 ## Upgrade by cron
 
-The upgrade never prompts, so the host's own cron can run it. The loop
-repository is private, so the cron line fetches through `gh`, as install
-does:
+The upgrade never prompts, so the host's own cron can run it. The cron
+line fetches through `gh`, as install does:
 
 ```cron
 # Each night at 03:17, install the newest release.
