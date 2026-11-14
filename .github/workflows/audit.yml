@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   audit:
-    runs-on: depot-ubuntu-24.04-4
+    runs-on: ${{ github.repository == 'iantanwx/factory' && 'ubuntu-latest' || 'depot-ubuntu-24.04-4' }}
     steps:
       - uses: actions/checkout@v5
       # Builds loop from this checkout and puts it on PATH.
