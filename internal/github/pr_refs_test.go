@@ -13,7 +13,7 @@ import (
 
 // GitHub creates a pull request only for a token that reads both refs, the
 // contents permission. A token without it gets 422 "not all refs are
-// readable", as F-3 saw on slothware-labs/factorio.
+// readable", as F-3 saw on the loop's own repository.
 func TestOpenPRTokenReadsBothRefs(t *testing.T) {
 	e := newEnv(t)
 	e.withWorld()

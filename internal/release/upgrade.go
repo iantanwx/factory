@@ -22,7 +22,7 @@ import (
 )
 
 // ReleaseRepo is the loop repository, owner/name, which holds the releases.
-const ReleaseRepo = "slothware-labs/factorio"
+const ReleaseRepo = "iantanwx/factory"
 
 // Homepage is the loop repository.
 const Homepage = "https://github.com/" + ReleaseRepo

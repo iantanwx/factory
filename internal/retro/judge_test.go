@@ -303,10 +303,14 @@ func TestC18PromptOutsideTheLoopProjectRulesOutPackPR(t *testing.T) {
 	}
 }
 
-// C18. A checkout whose origin is the loop's repository is the loop's own
-// project, in either URL form. Any other origin, or none, is not.
+// C18. A checkout whose origin is the loop's repository, or its former
+// repository, is the loop's own project, in either URL form. Any other
+// origin, or none, is not.
 func TestC18LoopCheckoutReadsTheOrigin(t *testing.T) {
 	for url, want := range map[string]bool{
+		"git@github.com:iantanwx/factory.git":          true,
+		"https://github.com/IanTanWX/factory":          true,
+		"https://github.com/iantanwx/factory-x":        false,
 		"git@github.com:slothware-labs/factorio.git":   true,
 		"https://github.com/Slothware-Labs/factorio":   true,
 		"https://github.com/slothware-labs/factorio-x": false,

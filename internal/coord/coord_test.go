@@ -27,12 +27,38 @@ func TestC1TheLoopProjectIsTheOneProjectOfTheReleaseRepo(t *testing.T) {
 		id     string
 		wantOK bool
 	}{
-		{"one match", []config.Project{{ID: "home", Repo: "slothware-labs/factorio"}, {ID: "app", Repo: "acme/app"}}, "home", true},
-		{"one match after another project", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "slothware-labs/factorio"}}, "home", true},
-		{"case differs", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "Slothware-Labs/Factorio"}}, "home", true},
-		{"no match", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "fork", Repo: "acme/factorio"}}, "", false},
+		{"one match", []config.Project{{ID: "home", Repo: "iantanwx/factory"}, {ID: "app", Repo: "acme/app"}}, "home", true},
+		{"one match after another project", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "iantanwx/factory"}}, "home", true},
+		{"case differs", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "IanTanWX/Factory"}}, "home", true},
+		{"no match", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "fork", Repo: "acme/factory"}}, "", false},
 		{"no project", nil, "", false},
-		{"two matches", []config.Project{{ID: "home", Repo: "slothware-labs/factorio"}, {ID: "app", Repo: "acme/app"}, {ID: "copy", Repo: "SLOTHWARE-LABS/FACTORIO"}}, "", false},
+		{"two matches", []config.Project{{ID: "home", Repo: "iantanwx/factory"}, {ID: "app", Repo: "acme/app"}, {ID: "copy", Repo: "IANTANWX/FACTORY"}}, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id, ok := coord.LoopProject(tc.ps)
+			if id != tc.id || ok != tc.wantOK {
+				t.Fatalf("LoopProject = %q, %v, want %q, %v", id, ok, tc.id, tc.wantOK)
+			}
+		})
+	}
+}
+
+// The loop moved from slothware-labs/factorio to iantanwx/factory. A host
+// still registered at the former repository keeps its loop project until
+// `loop project move` runs. One project at each repository is two loop
+// projects, so the host has none.
+func TestTheLoopProjectMatchesTheFormerRepo(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		ps     []config.Project
+		id     string
+		wantOK bool
+	}{
+		{"former repository", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "slothware-labs/factorio"}}, "home", true},
+		{"former repository, case differs", []config.Project{{ID: "home", Repo: "Slothware-Labs/Factorio"}}, "home", true},
+		{"current repository", []config.Project{{ID: "app", Repo: "acme/app"}, {ID: "home", Repo: "iantanwx/factory"}}, "home", true},
+		{"both repositories", []config.Project{{ID: "home", Repo: "iantanwx/factory"}, {ID: "old", Repo: "slothware-labs/factorio"}}, "", false},
+		{"former repository twice", []config.Project{{ID: "home", Repo: "slothware-labs/factorio"}, {ID: "copy", Repo: "SLOTHWARE-LABS/FACTORIO"}}, "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			id, ok := coord.LoopProject(tc.ps)

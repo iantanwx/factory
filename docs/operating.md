@@ -35,7 +35,7 @@ Run one command on the host. It needs `gh`, logged in to an account that
 can read the loop repository:
 
 ```sh
-gh release download -R slothware-labs/factorio -p install.sh -O - | sh
+gh release download -R iantanwx/factory -p install.sh -O - | sh
 ```
 
 `install.sh` downloads the newest release for this platform, checks the
@@ -201,14 +201,14 @@ It pushes them, waits for CI to pass, and runs `loop register` again, so
 the ruleset requires the `gates` check.
 
 The `gates` job gets `loop` from the action in the loop's repository,
-`slothware-labs/factorio@v0`. The action builds `loop` from source, so the
-job needs no token. The release job moves `v0` to each release. GitHub
-lets only the repositories of the same owner use a private repository's
-action, so a project must belong to `slothware-labs`. Allow it once, in the
-loop's repository:
+`iantanwx/factory@v0`. The action builds `loop` from source, so the job
+needs no token. The release job moves `v0` to each release. A private
+repository that a user owns shares its actions only with the other
+repositories of that user. So a project must belong to `iantanwx` to run
+`uses: iantanwx/factory@v0`. Allow it once, in the loop's repository:
 
 ```sh
-gh api -X PUT repos/slothware-labs/factorio/actions/permissions/access -f access_level=organization
+gh api -X PUT repos/iantanwx/factory/actions/permissions/access -f access_level=user
 ```
 
 ## Talk to the coordinator
@@ -240,10 +240,12 @@ it is missing, and starts a fresh session that lists the work the old one
 left open. It leaves every other project's coordinator as it is.
 
 The loop project is the registered project whose repository is
-`slothware-labs/factorio`. Its coordinator also takes the work of the
-whole host, such as loop faults. When no registered project is the loop
-project, that work waits in the inbox. Read it with `loop inbox list` from
-a shell on the host.
+`iantanwx/factory`. The loop moved there from `slothware-labs/factorio`.
+A project registered at that former repository is still the loop project
+until `loop project move` names the new one. The loop project's
+coordinator also takes the work of the whole host, such as loop faults.
+When no registered project is the loop project, that work waits in the
+inbox. Read it with `loop inbox list` from a shell on the host.
 
 Every other session names its work in Orca. A stage run's terminal title
 and the first line of its first message read
@@ -624,7 +626,7 @@ does:
 
 ```cron
 # Each night at 03:17, install the newest release.
-17 3 * * * flock -n /tmp/loop-upgrade.lock sh -c 'gh release download -R slothware-labs/factorio -p install.sh -O - | sh' >> $HOME/.local/state/loop/log/upgrade.log 2>&1
+17 3 * * * flock -n /tmp/loop-upgrade.lock sh -c 'gh release download -R iantanwx/factory -p install.sh -O - | sh' >> $HOME/.local/state/loop/log/upgrade.log 2>&1
 ```
 
 Exit 1 means the newest release is already installed. Exit 3 means a check
