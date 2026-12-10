@@ -10,10 +10,10 @@ import (
 )
 
 // The newest releases that carry every fix the audit gate reports as
-// called by this module's code, at govulncheck's database of 2026-11-11.
+// called by this module's code, at govulncheck's database of 2026-12-10.
 const (
-	patchedGo   = "go1.26.11"
-	patchedXNet = "v0.60.0"
+	patchedGo   = "go1.26.12"
+	patchedXNet = "v0.64.0"
 )
 
 type modFile struct {
