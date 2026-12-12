@@ -27,9 +27,24 @@ const maxBody = 16 << 20
 // deadline, so a stalled connection would otherwise hold them.
 const RequestTimeout = 60 * time.Second
 
+// pingTimeout is how long the HTTP/2 connection of defaultHTTP stays silent
+// before the client sends a ping, and then how long it waits for the answer.
+// A connection that a router drops with no FIN or RST answers no ping, so the
+// client closes it in at most two pingTimeouts and dials a new one. Two of
+// them fit in one RequestTimeout.
+const pingTimeout = 15 * time.Second
+
 // defaultHTTP is the client when Client.HTTP is nil. Its timeout is a second
-// bound beside the per-request context.
-var defaultHTTP = &http.Client{Timeout: RequestTimeout}
+// bound beside the per-request context. Its transport pings an idle HTTP/2
+// connection, so a dead one never waits for the kernel's TCP retransmission
+// timeout of 10 to 15 minutes (F-79).
+var defaultHTTP = &http.Client{Timeout: RequestTimeout, Transport: pingingTransport()}
+
+func pingingTransport() *http.Transport {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.HTTP2 = &http.HTTP2Config{SendPingTimeout: pingTimeout, PingTimeout: pingTimeout}
+	return tr
+}
 
 // retryDelays are the waits before each retry of a read. Two entries, so
 // one read makes at most three attempts. Ported from RETRY_DELAYS_MS in
