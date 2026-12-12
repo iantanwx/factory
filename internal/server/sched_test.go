@@ -109,13 +109,18 @@ func repoBaseHead(repo string) sched.BaseHeadSource {
 	return sched.OriginBaseHead(func() ([]config.Project, error) { return []config.Project{{ID: "alpha", Path: repo}}, nil })
 }
 
-// RemoveCheckout forgets the checkout in the fake. A worktree whose
-// directory is gone leaves git too, as git worktree remove --force does.
+// RemoveCheckout removes the checkout as the real host does, with git
+// worktree remove --force: the fake forgets it, and its directory and its
+// git worktree go. A checkout left in git refuses the next one at its path.
 func (w worktrees) RemoveCheckout(ctx context.Context, path string) error {
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-		gitT(w.t, w.repo, "worktree", "prune")
+	if err := w.host.RemoveCheckout(ctx, path); err != nil {
+		return err
 	}
-	return w.host.RemoveCheckout(ctx, path)
+	if err := os.RemoveAll(path); err != nil {
+		return err
+	}
+	gitT(w.t, w.repo, "worktree", "prune")
+	return nil
 }
 
 // schedWorld is a server with fake beads and a fake agent host, and one

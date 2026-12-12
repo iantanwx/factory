@@ -104,20 +104,30 @@ func newHomesWorld(t *testing.T, o homesOpts) *homesWorld {
 		},
 		Human: HumanOptions{Now: w.clock.Now, PollInterval: 20 * time.Millisecond, WatchInterval: time.Hour},
 	}
-	w.start()
 	hw.humanWorld = w
-	if o.old {
-		hw.oldSession()
-	}
-	for _, p := range ps {
-		if err := w.srv.Projects.Add(context.Background(), p); err != nil {
-			t.Fatal(err)
-		}
-	}
 	if o.fail != "" {
 		hw.fail[o.fail].Store(true)
 	}
+	// The scheduler ticks once as it starts. Setup runs before that, so no
+	// tick reads the old row while alpha is unregistered.
+	w.opts.Setup = []func(*Server) error{func(s *Server) error {
+		w.srv = s
+		if o.old {
+			hw.oldSession()
+		}
+		for _, p := range ps {
+			if err := s.Projects.Add(context.Background(), p); err != nil {
+				return err
+			}
+		}
+		return nil
+	}}
+	w.start()
+	w.opts.Setup = nil
 	hw.tick()
+	if run := hw.srv.Sched.Coordinators()["alpha"].RunID; o.old && run != "coordinator-old" {
+		t.Fatalf("alpha is served by run %s, want coordinator-old", run)
+	}
 	return hw
 }
 
