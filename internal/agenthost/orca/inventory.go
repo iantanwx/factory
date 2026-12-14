@@ -17,7 +17,8 @@ const InventoryLimit = 10000
 // worktreeListing in alpha's orca.ts: the page is not truncated, the total
 // equals the rows, every row names a handle and an incarnation, no handle
 // repeats, and orca omitted no host. Anything less is incomplete, and an
-// incomplete inventory never makes a session Absent.
+// incomplete inventory never makes a session Absent. A row that exited with
+// no PTY holds no session, so the proof skips it (loop fault F-80).
 func (h *Host) Inventory(ctx context.Context) (agenthost.Inventory, error) {
 	env, err := h.call(ctx, "terminal", "list", "--limit", fmt.Sprint(InventoryLimit), "--json")
 	if err != nil {
@@ -40,6 +41,9 @@ func (h *Host) Inventory(ctx context.Context) (agenthost.Inventory, error) {
 	seen := map[string]bool{}
 	valid := true
 	for _, t := range res.Terminals {
+		if t.Verdict == "exited" && t.PtyID == "" {
+			continue
+		}
 		if t.Handle == "" || t.IncarnationID == "" || t.ExecutionHostID == "" || seen[t.Handle] {
 			valid = false
 			continue

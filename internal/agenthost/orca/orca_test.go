@@ -307,6 +307,14 @@ func TestIncompleteInventoryNeverAbsent(t *testing.T) {
 		"no incarnation": mutate(func(r map[string]any) {
 			r["terminals"].([]any)[0].(map[string]any)["incarnationId"] = ""
 		}),
+		"null incarnation, not exited": mutate(func(r map[string]any) {
+			row := r["terminals"].([]any)[1].(map[string]any)
+			row["incarnationId"], row["ptyId"], row["verdict"] = nil, nil, "running"
+		}),
+		"exited with a PTY, no incarnation": mutate(func(r map[string]any) {
+			row := r["terminals"].([]any)[1].(map[string]any)
+			row["incarnationId"], row["verdict"] = nil, "exited"
+		}),
 		"repeated handle": mutate(func(r map[string]any) {
 			ts := r["terminals"].([]any)
 			ts[1].(map[string]any)["handle"] = ts[0].(map[string]any)["handle"]
