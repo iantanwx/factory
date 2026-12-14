@@ -302,6 +302,7 @@ type terminal struct {
 	WorktreePath    string `json:"worktreePath"`
 	ExecutionHostID string `json:"executionHostId"`
 	AgentIdentity   string `json:"agentIdentity"`
+	Verdict         string `json:"verdict"`
 	Connected       bool   `json:"connected"`
 	Orphaned        bool   `json:"orphaned"`
 }

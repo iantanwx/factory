@@ -145,7 +145,12 @@ func (s *sim) Run(_ context.Context, args []string) (orca.Output, error) {
 		s.closed = true
 		return okOut(map[string]any{"closed": true}, s.runtime), nil
 	case "terminal list":
-		rows := []any{}
+		// orca 1.4.310 also lists a terminal that has exited, with no PTY and
+		// no incarnation (loop fault F-80).
+		rows := []any{map[string]any{
+			"handle": "term_exited", "ptyId": nil, "incarnationId": nil, "verdict": "exited",
+			"orphaned": false, "worktreePath": s.checkout, "connected": false, "executionHostId": "local",
+		}}
 		if alive && s.exited == nil {
 			rows = append(rows, s.row())
 		}
