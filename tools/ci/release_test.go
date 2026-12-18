@@ -1,6 +1,7 @@
 package ci
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,12 +26,32 @@ func gitIn(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// runRelease runs the run steps of the release job in checkout, as a
-// runner would for the push of sha. The checkout and setup steps are the
-// test's. make and gh are stubs, and gh writes its arguments to the file
-// it returns.
+// releaseGoMod is the go.mod of the release tests' checkout. Its
+// toolchain is the Go that the stub go reports for each binary.
+const releaseGoMod = "module example.com/m\n\ngo 1.26.0\n\ntoolchain go1.26.12\n"
+
+// runRelease runs the release job by releaseJob with releaseGoMod and
+// binaries built with its toolchain. It fails the test when a step fails.
 func runRelease(t *testing.T, checkout, sha string) string {
 	t.Helper()
+	ghArgs, err := releaseJob(t, checkout, sha, releaseGoMod, "go1.26.12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ghArgs
+}
+
+// releaseJob runs the run steps of the release job in checkout, as a
+// runner would for the push of sha, with goMod as the checkout's go.mod.
+// The checkout and setup steps are the test's. make, gh and go are stubs.
+// go version reports builtGo as the Go of each binary in a directory. gh
+// writes its arguments to the file that releaseJob returns. The error is
+// the first step that failed, and no later step runs.
+func releaseJob(t *testing.T, checkout, sha, goMod, builtGo string) (string, error) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(checkout, "go.mod"), []byte(goMod), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	j, ok := ciWorkflow(t).Jobs[ReleaseJob]
 	if !ok {
 		t.Fatalf("ci.yml has no %s job", ReleaseJob)
@@ -44,6 +65,7 @@ func runRelease(t *testing.T, checkout, sha string) string {
 	stubs := map[string]string{
 		"make": "#!/bin/sh\nfor a; do case $a in VERSION=*) v=${a#VERSION=}; mkdir -p dist/$v && touch dist/$v/loop;; esac; done\n",
 		"gh":   "#!/bin/sh\nfor a; do echo \"$a\"; done >> " + ghArgs + "\n",
+		"go":   "#!/bin/sh\n[ \"$1\" = version ] && [ -d \"$2\" ] || exit 2\nfor f in \"$2\"/*; do echo \"$f: " + builtGo + "\"; done\n",
 	}
 	for name, body := range stubs {
 		if err := os.WriteFile(filepath.Join(stub, name), []byte(body), 0o755); err != nil {
@@ -101,10 +123,10 @@ func runRelease(t *testing.T, checkout, sha string) string {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
 		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("release step %q failed: %v\n%s", s.Name, err, out)
+			return ghArgs, fmt.Errorf("release step %q failed: %v\n%s", s.Name, err, out)
 		}
 	}
-	return ghArgs
+	return ghArgs, nil
 }
 
 // releaseTarget is the commit the gh release create call names, or ""
